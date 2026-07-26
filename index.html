@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مصلح ومترجم النصوص المتقدم</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { width: 100% !important; min-height: 100vh; background-color: #0b1329; color: #ffffff; overflow-x: hidden; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+    .app-container { width: 100%; max-width: 1200px; min-height: 100vh; display: flex; flex-direction: column; padding: 10px 15px; }
+    header { width: 100% !important; text-align: center; margin-top: 5px !important; margin-bottom: 12px !important; }
+    .top-badge { background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 4px 12px; font-size: 0.75rem; color: #94a3b8; display: inline-block; margin-bottom: 6px; }
+    .title-row { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 35px; }
+    .lang-tag { background-color: #d97706; color: #000; font-weight: bold; padding: 2px 8px; border-radius: 6px; font-size: 0.8rem; }
+    h1 { font-size: 1.25rem; font-weight: 700; color: #f8fafc; transition: opacity 0.3s ease; }
+    .main-layout { width: 100% !important; display: flex; flex-direction: column; flex: 1; gap: 15px; }
+    .tools-section { width: 100%; display: flex; flex-direction: column; gap: 12px; z-index: 2; }
+    .card { width: 100%; height: 100%; background-color: #111c38; border: 1px solid #1e293b; border-radius: 12px; padding: 12px; }
+    .card-label { font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 8px; }
+    textarea, .result-box { width: 100% !important; height: 90px; background-color: #080d1a; border: 1px solid #1e293b; border-radius: 8px; color: #f8fafc; padding: 10px; font-size: 0.95rem; }
+    .result-box { color: #34d399; display: flex; align-items: center; justify-content: center; text-align: center; overflow-y: auto; }
+    .actions { display: flex; gap: 8px; margin-top: 8px; justify-content: flex-end; }
+    .btn { padding: 6px 12px; border: none; font-size: 0.8rem; font-weight: 600; cursor: pointer; border-radius: 6px; }
+    .btn-camera { background-color: #059669; color: #fff; }
+    .btn-gallery { background-color: #1e3a8a; color: #93c5fd; }
+    .btn-clear { background-color: #b91c1c; color: #fca5a5; }
+    .btn-copy { background-color: #0d9488; color: #fff; }
+    .btn-share { background-color: #2563eb; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <header>
+      <div class="top-badge">Fix & Translate Text for Packaging & Design</div>
+      <div class="title-row">
+        <span class="lang-tag" id="langTag">ARABIC</span>
+        <h1 id="dynamicTitle">مصلح ومترجم النصوص المتقدم</h1>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <div class="tools-section">
+        <!-- قسم الإدخال -->
+        <div class="card">
+          <div class="card-label">النص الأصلي / المكتوب:</div>
+          <textarea id="inputText" placeholder="اكتب النص هنا بلغة أجنبية أو عربية..."></textarea>
+          <div class="actions">
+            <button class="btn btn-camera" onclick="startLiveCamera()">الكاميرا</button>
+            <button class="btn btn-gallery" onclick="triggerGallery()">المعرض</button>
+            <button class="btn btn-clear" onclick="clearText()">مسح</button>
+          </div>
+        </div>
+
+        <!-- قسم النتيجة -->
+        <div class="card">
+          <div class="card-label">النتيجة للطباعة والنسخ:</div>
+          <div class="result-box" id="resultBox">النتيجة سوف تظهر هنا...</div>
+          <div class="actions">
+            <button class="btn btn-copy" onclick="copyResult()">نسخ</button>
+            <button class="btn btn-share" onclick="shareResult()">مشاركة</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const inputText = document.getElementById('inputText');
+    const resultBox = document.getElementById('resultBox');
+    let typingTimer;
+
+    // فحص ما إذا كان النص يحتوي على أحرف عربية
+    function isArabic(text) {
+      return /[\u0600-\u06FF]/.test(text);
+    }
+
+    // المعالجة المباشرة والترجمة التلقائية
+    inputText.addEventListener('input', function() {
+      clearTimeout(typingTimer);
+      const rawText = this.value;
+
+      if (rawText.trim() === '') {
+        resultBox.innerText = 'Result for design & printing will appear here...';
+        resultBox.style.color = '#94a3b8';
+        return;
+      }
+
+      if (isArabic(rawText)) {
+        // إذا كان النص عربياً يعالج فوراً دون الحاجة للترجمة
+        resultBox.innerText = rawText.split('').reverse().join('');
+        resultBox.style.color = '#34d399';
+      } else {
+        // إذا كان أجنبياً تنتظر الكود حتى إنهاء الكتابة لترجمته تلقائياً
+        resultBox.innerText = 'جاري الترجمة التلقائية...';
+        resultBox.style.color = '#d97706';
+        
+        typingTimer = setTimeout(() => {
+          autoTranslate(rawText);
+        }, 800); // إرسال الطلب بعد 800 مللي ثانية من التوقف عن الكتابة
+      }
+    });
+
+    // دالة الترجمة المباشرة التلقائية
+    async function autoTranslate(text) {
+      try {
+        const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=autodetect|ar`);
+        const data = await response.json();
+        
+        if (data && data.responseData && data.responseData.translatedText) {
+          const translatedText = data.responseData.translatedText;
+          // معالجة وعكس النص العربي المترجم للطباعة والتصميم
+          resultBox.innerText = translatedText.split('').reverse().join('');
+          resultBox.style.color = '#34d399';
+        } else {
+          resultBox.innerText = 'تعذر إجراء الترجمة التلقائية.';
+          resultBox.style.color = '#b91c1c';
+        }
+      } catch (error) {
+        console.error('Translation error:', error);
+        resultBox.innerText = 'حدث خطأ أثناء الاتصال بخدمة الترجمة.';
+        resultBox.style.color = '#b91c1c';
+      }
+    }
+
+    function clearText() {
+      clearTimeout(typingTimer);
+      inputText.value = '';
+      resultBox.innerText = 'Result for design & printing will appear here...';
+      resultBox.style.color = '#94a3b8';
+    }
+
+    function copyResult() {
+      if (resultBox.innerText && resultBox.innerText !== 'Result for design & printing will appear here...') {
+        navigator.clipboard.writeText(resultBox.innerText).then(() => {
+          alert('تم نسخ النص بنجاح!');
+        });
+      }
+    }
+
+    function shareResult() {
+      if (navigator.share && resultBox.innerText) {
+        navigator.share({ title: 'مصلح ومترجم النصوص', text: resultBox.innerText });
+      } else {
+        copyResult();
+      }
+    }
+
+    function startLiveCamera() { alert('ميزة الكاميرا قيد التحديث'); }
+    function triggerGallery() { alert('ميزة المعرض قيد التحديث'); }
+  </script>
+</body>
+</html>
